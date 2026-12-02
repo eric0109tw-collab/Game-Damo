@@ -1,0 +1,1354 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>國家影視聽中心 - 復古街機選片清單</title>
+    <!-- 引入復古像素英文字體 -->
+    <link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            /* 復古 8-bit 街機配色變數 */
+            --bg-color: #2b2b2b;
+            --card-color: #e0e0e0;
+            --primary-green: #39ff14;
+            --dark-green: #008000;
+            --alert-red: #ff3333;
+            --dark-red: #991111;
+            --text-dark: #000000;
+            --text-light: #ffffff;
+            --border-color: #000000;
+        }
+
+        /* 僅對版面與 UI 容器套用 border-box，避免影響像素小人的 content-box 比例 */
+        body,
+        .arcade-header,
+        .main-grid,
+        .category-card,
+        .center-hub,
+        .center-status,
+        .arcade-btn,
+        .progress-bar-bg,
+        .progress-bar-fill,
+        .modal-backdrop,
+        .modal-window,
+        .modal-header,
+        .modal-toolbar,
+        .modal-body,
+        .modal-footer,
+        .film-item,
+        .export-group {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'VT323', 'Microsoft JhengHei', monospace;
+            font-weight: bold;
+            background-color: var(--bg-color);
+            color: var(--text-light);
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+            overflow-x: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        /* --- CRT 螢幕掃描線特效 --- */
+        body::after {
+            content: " ";
+            display: block;
+            position: fixed;
+            inset: 0;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.2) 50%);
+            background-size: 100% 4px;
+            z-index: 9999;
+            pointer-events: none;
+        }
+
+        /* --- 頂部街機計分板標題列 --- */
+        .arcade-header {
+            width: 100%;
+            max-width: 1120px;
+            background-color: #111111;
+            border: 5px solid var(--border-color);
+            box-shadow: 6px 6px 0px #000000;
+            padding: 12px 20px;
+            margin-bottom: 22px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+        }
+
+        .header-title {
+            font-size: clamp(20px, 2.3vw, 28px);
+            color: var(--primary-green);
+            letter-spacing: 2px;
+            margin: 0;
+            text-shadow: 2px 2px 0px #000000;
+        }
+
+        /* --- 主舞台：3 欄 × 2 列 CSS Grid（人物框永遠穩居正中央） --- */
+        .main-grid {
+            width: 100%;
+            max-width: 1120px;
+            display: grid;
+            grid-template-columns: 1fr minmax(210px, 240px) 1fr;
+            grid-template-rows: 1fr 1fr;
+            gap: 20px;
+            align-items: stretch;
+        }
+
+        /* 四個分類大框框位置 */
+        .cat-pos-0 { grid-column: 1; grid-row: 1; }
+        .cat-pos-1 { grid-column: 3; grid-row: 1; }
+        .cat-pos-2 { grid-column: 1; grid-row: 2; }
+        .cat-pos-3 { grid-column: 3; grid-row: 2; }
+
+        /* 正中央人物框卡片（第 2 欄跨第 1～2 列，垂直與水平置中） */
+        .center-hub {
+            grid-column: 2;
+            grid-row: 1 / 3;
+            align-self: center;
+            justify-self: center;
+            width: 100%;
+            background-color: #3a3a3a;
+            border: 6px solid var(--border-color);
+            box-shadow: 8px 8px 0px #000000;
+            padding: 18px 14px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 14px;
+        }
+
+        /* --- 四周分類大框框 --- */
+        .category-card {
+            background-color: var(--card-color);
+            color: var(--text-dark);
+            border: 6px solid var(--border-color);
+            box-shadow: 8px 8px 0px #000000;
+            padding: 20px 20px 18px 20px;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 12px;
+            min-height: 210px;
+            user-select: none;
+            transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.12s ease, background-color 0.12s ease;
+        }
+
+        .category-card:hover {
+            background-color: #f4f4f4;
+            border-color: var(--primary-green);
+            transform: translate(-3px, -3px);
+            box-shadow: 11px 11px 0px #000000;
+        }
+
+        .category-card:active {
+            transform: translate(3px, 3px);
+            box-shadow: 4px 4px 0px #000000;
+        }
+
+        .card-top-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .stage-badge {
+            font-family: 'VT323', monospace;
+            font-size: 21px;
+            letter-spacing: 2px;
+            background-color: #000000;
+            color: var(--primary-green);
+            padding: 2px 10px;
+            border: 3px solid #000000;
+        }
+
+        .category-card:hover .stage-badge {
+            background-color: var(--dark-green);
+            color: #ffffff;
+        }
+
+        .card-count-badge {
+            font-family: 'VT323', 'Microsoft JhengHei', monospace;
+            font-size: 18px;
+            background-color: #111111;
+            color: var(--primary-green);
+            padding: 2px 10px;
+            border: 3px solid #000000;
+        }
+
+        .card-title {
+            font-size: clamp(19px, 1.9vw, 25px);
+            line-height: 1.35;
+            margin: 4px 0;
+            color: var(--text-dark);
+        }
+
+        .card-bottom {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        /* 街機風格綠色進度條 */
+        .progress-bar-bg {
+            background-color: #333333;
+            height: 16px;
+            width: 100%;
+            border: 4px solid var(--border-color);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .progress-bar-fill {
+            background-color: var(--primary-green);
+            height: 100%;
+            width: 0%;
+            border-right: 3px solid var(--border-color);
+            transition: width 0.2s steps(10, end);
+        }
+
+        .progress-bar-fill.is-empty {
+            border-right: none;
+        }
+
+        .card-prompt {
+            font-size: 16px;
+            color: #222222;
+            letter-spacing: 1px;
+        }
+
+        .category-card:hover .card-prompt {
+            color: var(--dark-green);
+        }
+
+        /* --- 中央像素小人模組（100% 還原原版 content-box 與眼睛比例） --- */
+        .avatar-box {
+            width: 130px;
+            height: 130px;
+            box-sizing: content-box;
+            background-color: #999999;
+            border: 6px solid var(--border-color);
+            box-shadow: 4px 4px 0px #000000;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+            background-image:
+                linear-gradient(45deg, #888888 25%, transparent 25%),
+                linear-gradient(-45deg, #888888 25%, transparent 25%),
+                linear-gradient(45deg, transparent 75%, #888888 75%),
+                linear-gradient(-45deg, transparent 75%, #888888 75%);
+            background-size: 10px 10px;
+            background-position: 0 0, 0 5px, 5px -5px, -5px 0px;
+            flex-shrink: 0;
+        }
+
+        .character-body {
+            width: 100px;
+            height: 50px;
+            box-sizing: content-box;
+            position: absolute;
+            bottom: -10px;
+            border: 4px solid #000000;
+            border-bottom: none;
+        }
+        .body-tshirt { border-radius: 20px 20px 0 0; }
+        .body-suit { border-radius: 10px 10px 0 0; }
+        .body-suit::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 20px;
+            height: 35px;
+            box-sizing: content-box;
+            background: #ffffff;
+            border: 2px solid #000000;
+            border-top: none;
+        }
+        .body-overall { border-radius: 0; width: 80px; }
+
+        .character-head {
+            height: 80px;
+            box-sizing: content-box;
+            position: relative;
+            bottom: 25px;
+            z-index: 2;
+            border: 4px solid #000000;
+        }
+        .face-round { width: 70px; border-radius: 20px 20px 15px 15px; }
+        .face-square { width: 75px; border-radius: 0; }
+        .face-chubby { width: 85px; border-radius: 10px 10px 15px 15px; }
+
+        .character-hair {
+            position: absolute;
+            border: 4px solid #000000;
+            box-sizing: border-box;
+            border-bottom: none;
+        }
+        .hair-short { width: 104%; height: 35px; top: -4px; left: -2%; border-radius: 10px 10px 0 0; }
+        .hair-bob { width: 104%; height: 35px; top: -4px; left: -2%; border-radius: 0; }
+        .hair-bob::before {
+            content: '';
+            position: absolute;
+            width: 120%;
+            height: 75px;
+            top: 0;
+            left: -10%;
+            background-color: inherit;
+            z-index: -1;
+            border: 4px solid #000000;
+            border-bottom: none;
+            box-sizing: content-box;
+        }
+        .hair-spiky {
+            width: 104%;
+            height: 45px;
+            top: -15px;
+            left: -2%;
+            clip-path: polygon(0% 100%, 10% 0%, 25% 60%, 40% 0%, 55% 60%, 75% 0%, 90% 60%, 100% 100%);
+            border: none;
+        }
+        .hair-bald { display: none; }
+
+        .eyes-container {
+            display: flex;
+            justify-content: space-between;
+            width: 40px;
+            box-sizing: content-box;
+            position: absolute;
+            top: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+        .eye {
+            width: 12px;
+            height: 12px;
+            box-sizing: content-box;
+            background-color: #ffffff;
+            border: 4px solid #000000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+        }
+        .pupil {
+            width: 6px;
+            height: 6px;
+            box-sizing: content-box;
+            background-color: #000000;
+            position: absolute;
+        }
+        .mouth {
+            width: 12px;
+            height: 6px;
+            box-sizing: content-box;
+            border-bottom: 4px solid #000000;
+            position: absolute;
+            top: 62px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        .center-status {
+            font-size: 16px;
+            color: var(--primary-green);
+            background-color: #111111;
+            border: 3px solid #000000;
+            padding: 6px 8px;
+            width: 100%;
+            text-align: center;
+            letter-spacing: 1px;
+        }
+
+        .center-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            width: 100%;
+        }
+
+        /* --- 實體街機按鈕 --- */
+        .arcade-btn {
+            font-family: 'VT323', 'Microsoft JhengHei', monospace;
+            font-weight: bold;
+            font-size: 17px;
+            padding: 10px 14px;
+            cursor: pointer;
+            background-color: var(--dark-green);
+            color: var(--primary-green);
+            border: 4px solid var(--border-color);
+            box-shadow: 0 6px 0px #000000;
+            transition: transform 0.08s, box-shadow 0.08s, background-color 0.08s;
+            text-align: center;
+            letter-spacing: 1px;
+        }
+
+        .arcade-btn:hover {
+            background-color: #006400;
+            color: #ffffff;
+        }
+
+        .arcade-btn:active {
+            transform: translateY(6px);
+            box-shadow: 0 0px 0px #000000;
+        }
+
+        .arcade-btn.btn-clear {
+            background-color: var(--dark-red);
+            color: #ffffff;
+        }
+
+        .arcade-btn.btn-clear:hover {
+            background-color: var(--alert-red);
+        }
+
+        .arcade-btn.btn-secondary {
+            background-color: #333333;
+            color: var(--primary-green);
+        }
+
+        .arcade-btn.btn-secondary:hover {
+            background-color: #111111;
+            color: #ffffff;
+        }
+
+        /* --- 彈出視窗（片單與匯出總覽共用） --- */
+        .modal-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background-color: rgba(0, 0, 0, 0.8);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            padding: 18px;
+        }
+
+        .modal-backdrop.open {
+            display: flex;
+        }
+
+        .modal-window {
+            background-color: var(--card-color);
+            color: var(--text-dark);
+            border: 6px solid var(--border-color);
+            box-shadow: 10px 10px 0px #000000;
+            width: 100%;
+            max-width: 780px;
+            max-height: 86vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .modal-header {
+            background-color: #000000;
+            color: var(--primary-green);
+            padding: 14px 18px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            border-bottom: 4px solid var(--border-color);
+            flex-shrink: 0;
+        }
+
+        .modal-title-group {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .modal-title {
+            font-size: 22px;
+            letter-spacing: 1px;
+        }
+
+        .modal-subtitle {
+            font-size: 16px;
+            color: #ffffff;
+        }
+
+        .modal-close-x {
+            font-family: 'VT323', monospace;
+            font-size: 22px;
+            padding: 4px 12px;
+            flex-shrink: 0;
+        }
+
+        .modal-toolbar {
+            padding: 12px 18px;
+            background-color: #c8c8c8;
+            border-bottom: 4px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            flex-shrink: 0;
+        }
+
+        .modal-body {
+            padding: 14px 18px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            flex: 1;
+        }
+
+        .modal-footer {
+            padding: 12px 18px;
+            background-color: #c8c8c8;
+            border-top: 4px solid var(--border-color);
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            gap: 12px;
+            flex-shrink: 0;
+        }
+
+        /* 復古捲軸樣式 */
+        .modal-body::-webkit-scrollbar {
+            width: 12px;
+        }
+        .modal-body::-webkit-scrollbar-track {
+            background: #bbbbbb;
+            border-left: 3px solid #000000;
+        }
+        .modal-body::-webkit-scrollbar-thumb {
+            background: #444444;
+            border-left: 3px solid #000000;
+        }
+        .modal-body::-webkit-scrollbar-thumb:hover {
+            background: #000000;
+        }
+
+        /* --- 單片選項列與預留資訊欄位 --- */
+        .film-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px 14px;
+            padding: 11px 14px;
+            background-color: #f4f4f4;
+            border: 4px solid var(--border-color);
+            box-shadow: 4px 4px 0px #000000;
+            cursor: pointer;
+            user-select: none;
+            font-size: 18px;
+            line-height: 1.4;
+            transition: transform 0.08s, background-color 0.08s;
+        }
+
+        .film-item:hover {
+            background-color: #ffffff;
+            transform: translate(-2px, -2px);
+            box-shadow: 6px 6px 0px #000000;
+        }
+
+        .film-item:active {
+            transform: translate(2px, 2px);
+            box-shadow: 2px 2px 0px #000000;
+        }
+
+        .film-item.selected {
+            background-color: var(--dark-green);
+            color: var(--primary-green);
+            text-shadow: 1px 1px 0px #000000;
+        }
+
+        .film-main {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            flex: 1 1 220px;
+            min-width: 0;
+        }
+
+        .film-checkbox {
+            font-family: 'VT323', monospace;
+            font-size: 22px;
+            line-height: 1.1;
+            flex-shrink: 0;
+            min-width: 32px;
+            text-align: center;
+        }
+
+        .film-name {
+            flex: 1;
+            word-break: break-word;
+        }
+
+        /* 片名後方：導演、片長、影片資訊連結 */
+        .film-meta {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 6px;
+            flex-shrink: 0;
+            text-shadow: none;
+        }
+
+        .meta-tag {
+            font-size: 14px;
+            padding: 2px 8px;
+            background-color: #ffffff;
+            color: #111111;
+            border: 2px solid #000000;
+            white-space: nowrap;
+        }
+
+        .meta-tag.empty {
+            background-color: #dcdcdc;
+            color: #555555;
+            border: 2px dashed #666666;
+        }
+
+        .film-item.selected .meta-tag {
+            background-color: #111111;
+            color: var(--primary-green);
+            border-color: #000000;
+        }
+
+        .film-item.selected .meta-tag.empty {
+            background-color: rgba(0, 0, 0, 0.35);
+            color: #c8ffc0;
+            border: 2px dashed #8be87d;
+        }
+
+        .meta-link {
+            font-size: 14px;
+            padding: 2px 9px;
+            background-color: #111111;
+            color: var(--primary-green);
+            border: 2px solid #000000;
+            text-decoration: none;
+            white-space: nowrap;
+            transition: background-color 0.08s, color 0.08s;
+        }
+
+        .meta-link:hover {
+            background-color: var(--primary-green);
+            color: #000000;
+        }
+
+        .meta-link.disabled {
+            background-color: #dcdcdc;
+            color: #555555;
+            border: 2px dashed #666666;
+            cursor: default;
+        }
+
+        .film-item.selected .meta-link.disabled {
+            background-color: rgba(0, 0, 0, 0.35);
+            color: #c8ffc0;
+            border: 2px dashed #8be87d;
+        }
+
+        /* --- 匯出總覽樣式 --- */
+        .export-status {
+            font-size: 16px;
+            color: var(--dark-green);
+        }
+
+        .export-empty {
+            text-align: center;
+            padding: 36px 16px;
+            font-size: 18px;
+            line-height: 1.7;
+            color: #333333;
+            background-color: #f4f4f4;
+            border: 4px dashed #666666;
+        }
+
+        .export-group {
+            background-color: #f4f4f4;
+            border: 4px solid var(--border-color);
+            box-shadow: 4px 4px 0px #000000;
+            padding: 12px 16px;
+        }
+
+        .export-group-title {
+            font-size: 19px;
+            color: #000000;
+            border-bottom: 3px solid #000000;
+            padding-bottom: 6px;
+            margin-bottom: 10px;
+        }
+
+        .export-list {
+            margin: 0;
+            padding-left: 22px;
+            font-size: 17px;
+            line-height: 1.65;
+        }
+
+        /* --- 極窄手機螢幕 (< 580px)：2 欄 × 3 列，人物框依然置中於第 2 列 --- */
+        @media (max-width: 579px) {
+            body {
+                padding: 12px;
+                justify-content: flex-start;
+            }
+
+            .arcade-header {
+                margin-bottom: 14px;
+                padding: 10px 12px;
+            }
+
+            .main-grid {
+                grid-template-columns: 1fr 1fr;
+                grid-template-rows: auto auto auto;
+                gap: 12px;
+            }
+
+            .cat-pos-0 { grid-column: 1; grid-row: 1; }
+            .cat-pos-1 { grid-column: 2; grid-row: 1; }
+
+            .center-hub {
+                grid-column: 1 / 3;
+                grid-row: 2;
+                max-width: 260px;
+                justify-self: center;
+            }
+
+            .cat-pos-2 { grid-column: 1; grid-row: 3; }
+            .cat-pos-3 { grid-column: 2; grid-row: 3; }
+
+            .category-card {
+                min-height: 170px;
+                padding: 12px;
+                gap: 8px;
+            }
+
+            .stage-badge,
+            .card-count-badge {
+                font-size: 15px;
+                padding: 2px 6px;
+            }
+
+            .card-title {
+                font-size: 16px;
+            }
+
+            .card-prompt {
+                font-size: 13px;
+            }
+
+            .film-meta {
+                width: 100%;
+                padding-left: 42px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 頂部街機計分板標題列 -->
+    <header class="arcade-header">
+        <h1 class="header-title">TFAI FILM SELECTOR // 國家影視聽中心 選片清單</h1>
+    </header>
+
+    <!-- 主舞台：四周四大分類框 + 正中央像素小人樞紐 -->
+    <main class="main-grid" id="main-grid">
+        <section class="center-hub" aria-label="中央角色與片單控制區">
+            <div class="avatar-box" id="avatar-box">
+                <div class="character-body" id="char-body"></div>
+                <div class="character-head" id="char-head">
+                    <div class="character-hair" id="char-hair"></div>
+                    <div class="eyes-container">
+                        <div class="eye"><div class="pupil"></div></div>
+                        <div class="eye"><div class="pupil"></div></div>
+                    </div>
+                    <div class="mouth"></div>
+                </div>
+            </div>
+
+            <div class="center-status" id="center-status-text">已選 0 / 38 部</div>
+
+            <div class="center-buttons">
+                <button type="button" class="arcade-btn" onclick="openExportModal()">匯出片單</button>
+                <button type="button" class="arcade-btn btn-clear" onclick="clearAllSelections()">清空片單</button>
+            </div>
+        </section>
+    </main>
+
+    <!-- 分類片單彈出視窗 -->
+    <div class="modal-backdrop" id="category-modal" role="dialog" aria-modal="true" aria-labelledby="modal-cat-title">
+        <div class="modal-window">
+            <div class="modal-header">
+                <div class="modal-title-group">
+                    <div class="modal-title" id="modal-cat-title">分類名稱</div>
+                    <div class="modal-subtitle" id="modal-cat-count">已選 0 / 0 部</div>
+                </div>
+                <button type="button" class="arcade-btn btn-clear modal-close-x" onclick="closeCategoryModal()" aria-label="關閉視窗">✕</button>
+            </div>
+
+            <div class="modal-toolbar">
+                <button type="button" class="arcade-btn btn-secondary" id="toggle-all-btn" onclick="toggleAllInCurrentCategory()">全選本區</button>
+                <span style="font-size: 15px; color: #222222;">點擊任一列即可勾選或取消</span>
+            </div>
+
+            <div class="modal-body" id="modal-film-list"></div>
+
+            <div class="modal-footer">
+                <button type="button" class="arcade-btn" onclick="closeCategoryModal()">返回主畫面</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 匯出片單總覽彈出視窗 -->
+    <div class="modal-backdrop" id="export-modal" role="dialog" aria-modal="true" aria-labelledby="export-modal-title">
+        <div class="modal-window">
+            <div class="modal-header">
+                <div class="modal-title-group">
+                    <div class="modal-title" id="export-modal-title">已選片單總覽</div>
+                    <div class="modal-subtitle" id="export-modal-count">共選取 0 / 38 部影片</div>
+                </div>
+                <button type="button" class="arcade-btn btn-clear modal-close-x" onclick="closeExportModal()" aria-label="關閉視窗">✕</button>
+            </div>
+
+            <div class="modal-toolbar">
+                <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                    <button type="button" class="arcade-btn" onclick="exportWordDoc()">匯出 Word 檔 (.doc)</button>
+                    <button type="button" class="arcade-btn btn-secondary" onclick="copyExportText()">複製文字</button>
+                </div>
+                <span class="export-status" id="export-status"></span>
+            </div>
+
+            <div class="modal-body" id="export-modal-body"></div>
+
+            <div class="modal-footer">
+                <button type="button" class="arcade-btn btn-secondary" onclick="closeExportModal()">關閉視窗</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- 四大分類與完整 38 部片單資料（日後可直接填入 director、duration、link） ---
+        const categories = [
+            {
+                stage: 'STAGE 01',
+                title: '早期華語經典與台語片',
+                films: [
+                    { title: '《戀愛與義務》', director: '', duration: '', link: '' },
+                    { title: '《龍門客棧》', director: '', duration: '', link: '' },
+                    { title: '《俠女（上、下）》', director: '', duration: '', link: '' },
+                    { title: '《街頭巷尾》', director: '', duration: '', link: '' },
+                    { title: '《養鴨人家》', director: '', duration: '', link: '' },
+                    { title: '《大俠梅花鹿》', director: '', duration: '', link: '' },
+                    { title: '《天字第一號》', director: '', duration: '', link: '' },
+                    { title: '《回來安平港》', director: '', duration: '', link: '' },
+                    { title: '《彩雲飛》', director: '', duration: '', link: '' },
+                    { title: '《舊情綿綿》', director: '', duration: '', link: '' },
+                    { title: '《兩相好》', director: '', duration: '', link: '' }
+                ]
+            },
+            {
+                stage: 'STAGE 02',
+                title: '台灣新電影與大師專區',
+                films: [
+                    { title: '《光陰的故事》', director: '', duration: '', link: '' },
+                    { title: '《兒子的大玩偶》', director: '', duration: '', link: '' },
+                    { title: '《童年往事》', director: '', duration: '', link: '' },
+                    { title: '《海灘的一天》', director: '', duration: '', link: '' },
+                    { title: '《小畢的故事》', director: '', duration: '', link: '' },
+                    { title: '《麻將》', director: '', duration: '', link: '' },
+                    { title: '《推手》', director: '', duration: '', link: '' },
+                    { title: '《囍宴》', director: '', duration: '', link: '' },
+                    { title: '《愛情萬歲》', director: '', duration: '', link: '' }
+                ]
+            },
+            {
+                stage: 'STAGE 03',
+                title: '時代史詩與社會寫實片',
+                films: [
+                    { title: '《英烈千秋》', director: '', duration: '', link: '' },
+                    { title: '《八百壯士》', director: '', duration: '', link: '' },
+                    { title: '《筧橋英烈傳》', director: '', duration: '', link: '' },
+                    { title: '《梅花》', director: '', duration: '', link: '' },
+                    { title: '《黃埔軍魂》', director: '', duration: '', link: '' },
+                    { title: '《汪洋中的一條船》', director: '', duration: '', link: '' },
+                    { title: '《一個女工的故事》', director: '', duration: '', link: '' },
+                    { title: '《源》', director: '', duration: '', link: '' },
+                    { title: '《魯冰花》', director: '', duration: '', link: '' },
+                    { title: '《小丑與天鵝》', director: '', duration: '', link: '' },
+                    { title: '《拒絕聯考的小子》', director: '', duration: '', link: '' }
+                ]
+            },
+            {
+                stage: 'STAGE 04',
+                title: '紀錄片與珍貴影像史料',
+                films: [
+                    { title: '《經過中國》', director: '', duration: '', link: '' },
+                    { title: '鄧南光家庭電影系列（《淡水河》、《台灣博覽會》、《漁遊》等）', director: '', duration: '', link: '' },
+                    { title: '《延》', director: '', duration: '', link: '' },
+                    { title: '《劉必稼》', director: '', duration: '', link: '' },
+                    { title: '《萬博追蹤》', director: '', duration: '', link: '' },
+                    { title: '《台灣的蝴蝶世界》', director: '', duration: '', link: '' },
+                    { title: '《侯孝賢畫像》', director: '', duration: '', link: '' }
+                ]
+            }
+        ];
+
+        const STORAGE_KEY = 'tfai_retro_film_checklist_v5';
+        const TOTAL_FILMS = categories.reduce((sum, cat) => sum + cat.films.length, 0);
+
+        let selectedFilms = new Set();
+        let activeCategoryIndex = null;
+        let statusTimer = null;
+
+        // 格式化匯出片名：若有填入導演或片長則自動以括號附註
+        function formatFilmForExport(film) {
+            const details = [];
+            if (film.director && film.director.trim()) details.push(`導演：${film.director.trim()}`);
+            if (film.duration && film.duration.trim()) details.push(`片長：${film.duration.trim()}`);
+            return details.length > 0 ? `${film.title}（${details.join('｜')}）` : film.title;
+        }
+
+        // --- 每次開啟自動隨機生成像素小人 ---
+        function pickRandom(arr) {
+            return arr[Math.floor(Math.random() * arr.length)];
+        }
+
+        function generateRandomCharacter() {
+            const bodyEl = document.getElementById('char-body');
+            const headEl = document.getElementById('char-head');
+            const hairEl = document.getElementById('char-hair');
+
+            const skins = ['#ffdbac', '#f1c27d', '#e0ac69', '#8d5524', '#c68642', '#3d2c23'];
+            const hairs = ['#090806', '#2c222b', '#71635a', '#b7a69e', '#d35400', '#2c3e50', '#8e44ad'];
+            const clothes = ['#4a90e2', '#e74c3c', '#27ae60', '#f39c12', '#34495e', '#bdc3c7', '#9b59b6'];
+            const faceClasses = ['face-round', 'face-square', 'face-chubby'];
+            const hairClasses = ['hair-short', 'hair-bob', 'hair-spiky', 'hair-bald'];
+            const bodyClasses = ['body-tshirt', 'body-suit', 'body-overall'];
+
+            headEl.className = 'character-head ' + pickRandom(faceClasses);
+            hairEl.className = 'character-hair ' + pickRandom(hairClasses);
+            bodyEl.className = 'character-body ' + pickRandom(bodyClasses);
+
+            headEl.style.backgroundColor = pickRandom(skins);
+            hairEl.style.backgroundColor = pickRandom(hairs);
+            bodyEl.style.backgroundColor = pickRandom(clothes);
+        }
+
+        // --- 眼睛瞳孔平滑追蹤滑鼠游標 ---
+        document.addEventListener('mousemove', (e) => {
+            const pupils = document.querySelectorAll('.pupil');
+            pupils.forEach(pupil => {
+                const eye = pupil.parentElement;
+                const rect = eye.getBoundingClientRect();
+                const eyeCenterX = rect.left + rect.width / 2;
+                const eyeCenterY = rect.top + rect.height / 2;
+                const angle = Math.atan2(e.clientY - eyeCenterY, e.clientX - eyeCenterX);
+                const distance = Math.min(2.5, Math.hypot(e.clientX - eyeCenterX, e.clientY - eyeCenterY) / 20);
+                pupil.style.transform = `translate(${Math.cos(angle) * distance}px, ${Math.sin(angle) * distance}px)`;
+            });
+        });
+
+        // --- localStorage 自動讀取與儲存 ---
+        function loadSelection() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    if (Array.isArray(parsed)) {
+                        selectedFilms = new Set(parsed);
+                    }
+                }
+            } catch (err) {
+                console.warn('無法讀取儲存的片單:', err);
+            }
+        }
+
+        function saveSelection() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(Array.from(selectedFilms)));
+            } catch (err) {
+                console.warn('無法儲存片單:', err);
+            }
+        }
+
+        // --- 渲染主畫面四大分類框 ---
+        function renderCategoryCards() {
+            const grid = document.getElementById('main-grid');
+            grid.querySelectorAll('.category-card').forEach(el => el.remove());
+
+            categories.forEach((cat, index) => {
+                const selectedInCat = cat.films.filter(f => selectedFilms.has(f.title)).length;
+                const percent = Math.round((selectedInCat / cat.films.length) * 100);
+
+                const card = document.createElement('section');
+                card.className = `category-card cat-pos-${index}`;
+                card.setAttribute('role', 'button');
+                card.setAttribute('tabindex', '0');
+                card.setAttribute('aria-label', `${cat.title}，已選 ${selectedInCat} / ${cat.films.length} 部`);
+
+                card.innerHTML = `
+                    <div class="card-top-row">
+                        <span class="stage-badge">${cat.stage}</span>
+                        <span class="card-count-badge" id="cat-count-${index}">${selectedInCat} / ${cat.films.length} 部</span>
+                    </div>
+                    <h2 class="card-title">${cat.title}</h2>
+                    <div class="card-bottom">
+                        <div class="progress-bar-bg">
+                            <div class="progress-bar-fill ${percent === 0 ? 'is-empty' : ''}" id="cat-bar-${index}" style="width: ${percent}%;"></div>
+                        </div>
+                        <div class="card-prompt">點擊進入選片 ▶</div>
+                    </div>
+                `;
+
+                card.addEventListener('click', () => openCategoryModal(index));
+                card.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        openCategoryModal(index);
+                    }
+                });
+
+                grid.appendChild(card);
+            });
+
+            updateTotalCounters();
+        }
+
+        function updateTotalCounters() {
+            document.getElementById('center-status-text').textContent = `已選 ${selectedFilms.size} / ${TOTAL_FILMS} 部`;
+        }
+
+        function updateSingleCategoryCard(catIndex) {
+            const cat = categories[catIndex];
+            const selectedInCat = cat.films.filter(f => selectedFilms.has(f.title)).length;
+            const percent = Math.round((selectedInCat / cat.films.length) * 100);
+
+            const countEl = document.getElementById(`cat-count-${catIndex}`);
+            if (countEl) countEl.textContent = `${selectedInCat} / ${cat.films.length} 部`;
+
+            const barEl = document.getElementById(`cat-bar-${catIndex}`);
+            if (barEl) {
+                barEl.style.width = `${percent}%`;
+                barEl.classList.toggle('is-empty', percent === 0);
+            }
+        }
+
+        // --- 分類片單彈出視窗 ---
+        function openCategoryModal(catIndex) {
+            activeCategoryIndex = catIndex;
+            renderCategoryModal();
+            document.getElementById('category-modal').classList.add('open');
+        }
+
+        function closeCategoryModal() {
+            document.getElementById('category-modal').classList.remove('open');
+            activeCategoryIndex = null;
+        }
+
+        function renderCategoryModal() {
+            if (activeCategoryIndex === null) return;
+            const cat = categories[activeCategoryIndex];
+            const selectedInCat = cat.films.filter(f => selectedFilms.has(f.title)).length;
+
+            document.getElementById('modal-cat-title').textContent = `${cat.stage}｜${cat.title}`;
+            document.getElementById('modal-cat-count').textContent = `已選 ${selectedInCat} / ${cat.films.length} 部`;
+
+            const toggleBtn = document.getElementById('toggle-all-btn');
+            toggleBtn.textContent = (selectedInCat === cat.films.length) ? '取消全選' : '全選本區';
+
+            const listEl = document.getElementById('modal-film-list');
+            listEl.innerHTML = '';
+
+            cat.films.forEach(film => {
+                const isSelected = selectedFilms.has(film.title);
+                const item = document.createElement('div');
+                item.className = 'film-item' + (isSelected ? ' selected' : '');
+                item.setAttribute('role', 'checkbox');
+                item.setAttribute('aria-checked', isSelected ? 'true' : 'false');
+
+                // 左側：勾選框與片名
+                const mainWrap = document.createElement('div');
+                mainWrap.className = 'film-main';
+
+                const box = document.createElement('span');
+                box.className = 'film-checkbox';
+                box.textContent = isSelected ? '[✓]' : '[ ]';
+
+                const label = document.createElement('span');
+                label.className = 'film-name';
+                label.textContent = film.title;
+
+                mainWrap.appendChild(box);
+                mainWrap.appendChild(label);
+
+                // 右側：預留導演、片長與影片資訊連結
+                const metaWrap = document.createElement('div');
+                metaWrap.className = 'film-meta';
+
+                const directorTag = document.createElement('span');
+                const hasDirector = Boolean(film.director && film.director.trim());
+                directorTag.className = 'meta-tag' + (hasDirector ? '' : ' empty');
+                directorTag.textContent = `導演：${hasDirector ? film.director.trim() : '待補'}`;
+
+                const durationTag = document.createElement('span');
+                const hasDuration = Boolean(film.duration && film.duration.trim());
+                durationTag.className = 'meta-tag' + (hasDuration ? '' : ' empty');
+                durationTag.textContent = `片長：${hasDuration ? film.duration.trim() : '待補'}`;
+
+                metaWrap.appendChild(directorTag);
+                metaWrap.appendChild(durationTag);
+
+                const hasLink = Boolean(film.link && film.link.trim());
+                if (hasLink) {
+                    const linkEl = document.createElement('a');
+                    linkEl.className = 'meta-link';
+                    linkEl.href = film.link.trim();
+                    linkEl.target = '_blank';
+                    linkEl.rel = 'noopener noreferrer';
+                    linkEl.textContent = '影片資訊 ↗';
+                    linkEl.addEventListener('click', (e) => e.stopPropagation());
+                    metaWrap.appendChild(linkEl);
+                } else {
+                    const linkPlaceholder = document.createElement('span');
+                    linkPlaceholder.className = 'meta-link disabled';
+                    linkPlaceholder.textContent = '影片資訊：待補';
+                    linkPlaceholder.addEventListener('click', (e) => e.stopPropagation());
+                    metaWrap.appendChild(linkPlaceholder);
+                }
+
+                item.appendChild(mainWrap);
+                item.appendChild(metaWrap);
+
+                item.addEventListener('click', () => {
+                    if (selectedFilms.has(film.title)) {
+                        selectedFilms.delete(film.title);
+                    } else {
+                        selectedFilms.add(film.title);
+                    }
+                    saveSelection();
+                    updateSingleCategoryCard(activeCategoryIndex);
+                    updateTotalCounters();
+                    renderCategoryModal();
+                });
+
+                listEl.appendChild(item);
+            });
+        }
+
+        function toggleAllInCurrentCategory() {
+            if (activeCategoryIndex === null) return;
+            const cat = categories[activeCategoryIndex];
+            const allSelected = cat.films.every(f => selectedFilms.has(f.title));
+
+            cat.films.forEach(film => {
+                if (allSelected) {
+                    selectedFilms.delete(film.title);
+                } else {
+                    selectedFilms.add(film.title);
+                }
+            });
+
+            saveSelection();
+            updateSingleCategoryCard(activeCategoryIndex);
+            updateTotalCounters();
+            renderCategoryModal();
+        }
+
+        // --- 清空片單 ---
+        function clearAllSelections() {
+            selectedFilms.clear();
+            saveSelection();
+            categories.forEach((_, idx) => updateSingleCategoryCard(idx));
+            updateTotalCounters();
+            if (activeCategoryIndex !== null) {
+                renderCategoryModal();
+            }
+        }
+
+        // --- 匯出片單彈出視窗 ---
+        function openExportModal() {
+            const bodyEl = document.getElementById('export-modal-body');
+            const countEl = document.getElementById('export-modal-count');
+            const statusEl = document.getElementById('export-status');
+
+            statusEl.textContent = '';
+            countEl.textContent = `共選取 ${selectedFilms.size} / ${TOTAL_FILMS} 部影片`;
+            bodyEl.innerHTML = '';
+
+            if (selectedFilms.size === 0) {
+                bodyEl.innerHTML = '<div class="export-empty">目前尚未選取任何影片。<br>請先點擊主畫面的四大分類框開始選片！</div>';
+            } else {
+                categories.forEach(cat => {
+                    const picked = cat.films.filter(f => selectedFilms.has(f.title));
+                    if (picked.length > 0) {
+                        const group = document.createElement('div');
+                        group.className = 'export-group';
+
+                        const title = document.createElement('div');
+                        title.className = 'export-group-title';
+                        title.textContent = `${cat.title}（${picked.length} 部）`;
+
+                        const ul = document.createElement('ul');
+                        ul.className = 'export-list';
+                        picked.forEach(film => {
+                            const li = document.createElement('li');
+                            li.textContent = formatFilmForExport(film);
+                            ul.appendChild(li);
+                        });
+
+                        group.appendChild(title);
+                        group.appendChild(ul);
+                        bodyEl.appendChild(group);
+                    }
+                });
+            }
+
+            document.getElementById('export-modal').classList.add('open');
+        }
+
+        function closeExportModal() {
+            document.getElementById('export-modal').classList.remove('open');
+        }
+
+        function showExportStatus(msg, isError = false) {
+            const statusEl = document.getElementById('export-status');
+            statusEl.style.color = isError ? 'var(--alert-red)' : 'var(--dark-green)';
+            statusEl.textContent = msg;
+            if (statusTimer) clearTimeout(statusTimer);
+            statusTimer = setTimeout(() => {
+                statusEl.textContent = '';
+            }, 2500);
+        }
+
+        // 1. 匯出 Word 檔 (.doc)
+        function exportWordDoc() {
+            if (selectedFilms.size === 0) {
+                showExportStatus('目前尚未勾選任何影片，無法匯出 Word 檔！', true);
+                return;
+            }
+
+            const now = new Date();
+            const dateStr = `${now.getFullYear()}/${String(now.getMonth() + 1).padStart(2, '0')}/${String(now.getDate()).padStart(2, '0')}`;
+
+            let sectionsHtml = '';
+            categories.forEach(cat => {
+                const picked = cat.films.filter(f => selectedFilms.has(f.title));
+                if (picked.length > 0) {
+                    const itemsHtml = picked.map(f => `<li>${formatFilmForExport(f)}</li>`).join('');
+                    sectionsHtml += `<h2>${cat.title}（${picked.length} 部）</h2><ul>${itemsHtml}</ul>`;
+                }
+            });
+
+            const wordHtml = `
+                <html xmlns:o="urn:schemas-microsoft-com:office:office"
+                      xmlns:w="urn:schemas-microsoft-com:office:word"
+                      xmlns="http://www.w3.org/TR/REC-html40">
+                <head>
+                    <meta charset="utf-8">
+                    <title>國家影視聽中心 選片清單</title>
+                    <style>
+                        body { font-family: "Microsoft JhengHei", "微軟正黑體", sans-serif; color: #111111; line-height: 1.7; }
+                        h1 { font-size: 20pt; border-bottom: 2px solid #000000; padding-bottom: 6px; margin-bottom: 8px; }
+                        .meta { font-size: 11pt; color: #444444; margin-bottom: 18px; }
+                        h2 { font-size: 14pt; background-color: #efefef; padding: 4px 8px; border-left: 4px solid #000000; margin-top: 16px; margin-bottom: 8px; }
+                        ul { margin-top: 4px; margin-bottom: 12px; padding-left: 22px; }
+                        li { font-size: 12pt; margin-bottom: 4px; }
+                    </style>
+                </head>
+                <body>
+                    <h1>國家影視聽中心 選片清單</h1>
+                    <div class="meta">匯出日期：${dateStr} ｜ 共選取：${selectedFilms.size} / ${TOTAL_FILMS} 部影片</div>
+                    ${sectionsHtml}
+                </body>
+                </html>
+            `;
+
+            try {
+                const blob = new Blob(['\ufeff', wordHtml], { type: 'application/msword;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = '國家影視聽中心_選片清單.doc';
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                URL.revokeObjectURL(url);
+                showExportStatus('已開始下載 Word 檔案！');
+            } catch (err) {
+                showExportStatus('匯出 Word 檔失敗，請改用複製文字。', true);
+            }
+        }
+
+        // 2. 複製純文字片單（使用 execCommand 確保 iFrame 環境相容）
+        function copyExportText() {
+            if (selectedFilms.size === 0) {
+                showExportStatus('目前尚未勾選任何影片，沒有可複製的片單！', true);
+                return;
+            }
+
+            const lines = [`【國家影視聽中心 選片清單】（共 ${selectedFilms.size} / ${TOTAL_FILMS} 部）`];
+            categories.forEach(cat => {
+                const picked = cat.films.filter(f => selectedFilms.has(f.title));
+                if (picked.length > 0) {
+                    lines.push(`\n■ ${cat.title}（${picked.length} 部）`);
+                    picked.forEach(f => lines.push(`- ${formatFilmForExport(f)}`));
+                }
+            });
+
+            const text = lines.join('\n');
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+
+            let ok = false;
+            try {
+                ok = document.execCommand('copy');
+            } catch (err) {
+                ok = false;
+            } finally {
+                document.body.removeChild(textarea);
+            }
+
+            showExportStatus(ok ? '已複製到剪貼簿！' : '複製失敗，請手動選取。', !ok);
+        }
+
+        // --- 點擊背景遮罩或按 ESC 關閉彈窗 ---
+        document.getElementById('category-modal').addEventListener('click', (e) => {
+            if (e.target === e.currentTarget) closeCategoryModal();
+        });
+
+        document.getElementById('export-modal').addEventListener('click', (e) => {
+            if (e.target === e.currentTarget) closeExportModal();
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                closeCategoryModal();
+                closeExportModal();
+            }
+        });
+
+        // --- 頁面初始化 ---
+        window.onload = function () {
+            loadSelection();
+            generateRandomCharacter();
+            renderCategoryCards();
+        };
+    </script>
+</body>
+</html>
